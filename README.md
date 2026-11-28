@@ -4,7 +4,17 @@ An AI property manager for private landlords where each agent workflow starts by
 
 **Live demo:** https://pragyapanda.github.io/agent-autonomy-prototype/
 
-**Try this:** In the Inbox, approve the reply to Jonas as written. Open Autonomy and promote Tenant messages, which has now cleared every bar (deposits can't climb that high, on purpose). Then go to the Audit trail, report the rent reminder sent to Ilse as a mistake, and watch Rent reminders drop a level without asking.
+## Start here
+
+Picture a landlord with a few rental homes and a day job. An AI assistant could answer tenants and chase late rent, but she can't trust it with everything on day one. How much should it do alone? That's its autonomy.
+
+Lintel tests one idea: the assistant earns autonomy one task at a time, like a new hire. Each task type starts at suggest only, then acts with approval, then acts alone and reports back. A good track record moves it up. One mistake moves it down.
+
+### What to look for in 2 minutes
+
+1. In the Inbox, approve the reply to Jonas as written. It counts toward the track record.
+2. Open Autonomy and promote Tenant messages, which has now cleared every bar. Deposits can't climb that high, on purpose.
+3. In the Audit trail (a log of every action), report the rent reminder sent to Ilse as a mistake, and watch Rent reminders drop a level without asking.
 
 ![Autonomy view: four workflow cards, each showing a three step ladder from suggest only to act and report, its current level, approval rate, overrides, errors, and a checklist of evidence for the next level. Tenant messages is marked ready to promote.](docs/screenshots/autonomy-ready-desktop.png)
 
