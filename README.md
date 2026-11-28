@@ -95,9 +95,11 @@ Watch for: whether landlords read the evidence checklist or just the level chip,
 
 ## What I learned
 
-<!-- TODO (Pragya): write this in your own voice. What surprised you about how landlords decide to trust an agent? What did the real product teach you that shaped this concept? -->
+<!-- DRAFT: replace with your own words -->
+The original product taught me that autonomy has to be earned, not switched on. We defined what a correct action looked like, traced every run, and only let a workflow act on its own once its evals held up. Evals tell the team a workflow is ready, though. They don't tell the landlord, so Lintel puts the track record on screen and leaves the promotion click with them. Discovery also showed that most tenant messages were repeat questions and most admin followed fixed rules, which is why the ladder works per workflow: the repetitive work can climb fast while anything touching money or a contract stays under review.
 
-<!-- TODO (Pragya): optional, add one sentence on what you'd do differently if you built the original again. -->
+<!-- DRAFT: replace with your own words -->
+If I built the original again, I'd test the trust ladder with landlords as early as we prototyped the agent flow with real message examples.
 
 ## Run locally
 
