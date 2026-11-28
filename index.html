@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lintel · Agent autonomy prototype</title>
+<meta name="description" content="Concept prototype: AI agents for private landlords that earn autonomy per workflow, based on their track record. Scripted data, no real AI.">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#faf9f6; --line:#e6e2d9; --line-2:#d9d4c8;
+  --ink:#1f2421; --ink-2:#4a524d; --ink-3:#7a817c;
+  --accent:#2f5d50; --accent-soft:#e4eee9; --accent-ink:#1f4a3e;
+  --amber:#a86a12; --amber-soft:#fbf0dc;
+  --red:#a33a2f; --red-soft:#f8e3df;
+  --blue:#2d5a8a; --blue-soft:#e3ecf6;
+  --radius:12px; --shadow:0 1px 2px rgba(31,36,33,.05),0 2px 8px rgba(31,36,33,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:-.01em}
+.brand svg{display:block}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:14px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:600;font-size:13px}
+.sim{background:var(--amber-soft);color:#6e4508;border-bottom:1px solid #f0dfbd;font-size:13px}
+.sim .wrap{padding:8px 20px}
+.sim b{font-weight:600}
+.try{margin:20px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.try h2{font-size:14px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+.try ol{margin:0;padding-left:20px;color:var(--ink-2);font-size:14px}
+.try li{margin:3px 0}
+.try .row{display:flex;gap:12px;align-items:flex-start}
+.try .row ol{flex:1}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+nav.tabs{display:flex;gap:4px;margin:22px 0 16px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:10px 14px;color:var(--ink-2);font-weight:550;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.count{background:var(--line);color:var(--ink-2);border-radius:999px;font-size:12px;padding:1px 8px;font-weight:600}
+.tab[aria-selected="true"] .count{background:var(--accent);color:#fff}
+.dot[hidden]{display:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}
+main{padding-bottom:60px}
+.lede{color:var(--ink-2);margin:0 0 16px;font-size:14px;max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stack{display:grid;gap:12px}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.l0{background:var(--blue-soft);border-color:#cddcec;color:var(--blue)}
+.chip.l1{background:var(--amber-soft);border-color:#efdcb6;color:var(--amber)}
+.chip.l2{background:var(--accent-soft);border-color:#c9ddd4;color:var(--accent-ink)}
+.chip.err{background:var(--red-soft);border-color:#efc8c1;color:var(--red)}
+/* inbox */
+.item{padding:16px 18px}
+.item-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.item-head .when{margin-left:auto;color:var(--ink-3);font-size:13px}
+.item h3{margin:0 0 4px;font-size:16px;font-weight:620;letter-spacing:-.005em}
+.item .sub{color:var(--ink-3);font-size:13px;margin-bottom:10px}
+.draft{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink);white-space:pre-wrap}
+.draft.money{display:grid;grid-template-columns:1fr auto;gap:4px 16px;white-space:normal}
+.draft.money .total{font-weight:650;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.why{margin:12px 0 0;font-size:13px;color:var(--ink-2)}
+.why summary{cursor:pointer;color:var(--ink-2);font-weight:550}
+.why ul{margin:6px 0 0;padding-left:18px}
+.hold{margin-top:10px;font-size:13px;background:var(--red-soft);color:var(--red);border-radius:8px;padding:8px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{border:1px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 14px;font-weight:560;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn.quiet{border-color:transparent;color:var(--ink-2)}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.link:focus-visible,.filter:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{width:100%;min-height:110px;font:inherit;font-size:14px;border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.empty{padding:40px 20px;text-align:center;color:var(--ink-3)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+/* autonomy */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wf{padding:18px}
+.wf-head{display:flex;align-items:flex-start;gap:10px}
+.wf-head h3{margin:0;font-size:16px;font-weight:620}
+.wf-head p{margin:2px 0 0;color:var(--ink-3);font-size:13px}
+.wf-head .chip{margin-left:auto}
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 6px}
+.rung{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--ink-3);background:var(--surface-2);position:relative}
+.rung b{display:block;font-size:13px;color:var(--ink-2);font-weight:600}
+.rung.done{background:var(--accent-soft);border-color:#c9ddd4}
+.rung.done b{color:var(--accent-ink)}
+.rung.now{background:var(--accent);border-color:var(--accent);color:#dcebe5}
+.rung.now b{color:#fff}
+.rung.locked{background:repeating-linear-gradient(135deg,var(--surface-2),var(--surface-2) 6px,#f0ede6 6px,#f0ede6 12px)}
+.rung .lock{position:absolute;top:7px;right:8px;font-size:11px}
+.ceil{font-size:12px;color:var(--ink-3);margin:0 0 12px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.metric{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.metric .v{font-size:18px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.metric .k{font-size:12px;color:var(--ink-3)}
+.metric.bad .v{color:var(--red)}
+.spark{display:flex;gap:3px;align-items:center;margin:2px 0 12px;flex-wrap:wrap}
+.spark i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+.spark i.o{background:#e3b25a}
+.spark i.e{background:var(--red)}
+.spark span{font-size:12px;color:var(--ink-3);margin-right:6px}
+.criteria{list-style:none;margin:0;padding:0;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.criteria .t{font-weight:600;color:var(--ink);margin-bottom:4px;font-size:13px}
+.criteria li{display:flex;gap:8px;align-items:baseline;padding:2px 0;color:var(--ink-2)}
+.criteria li .m{width:16px;flex:none;text-align:center;font-weight:700}
+.criteria li.ok .m{color:var(--accent)}
+.criteria li.no .m{color:var(--amber)}
+.criteria li .x{margin-left:auto;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ready{margin-top:12px;background:var(--accent-soft);border:1px solid #c9ddd4;border-radius:9px;padding:10px 12px;font-size:13px;color:var(--accent-ink)}
+.notice{margin-top:12px;background:var(--red-soft);border-radius:9px;padding:10px 12px;font-size:13px;color:var(--red)}
+.rules{padding:16px 18px;margin-top:14px;font-size:13px;color:var(--ink-2)}
+.rules h3{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.rules p{margin:4px 0}
+/* audit */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filter{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink-2)}
+.filter[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:92px 1fr auto;gap:12px;padding:12px 18px;border-top:1px solid var(--line);align-items:start}
+.log li:first-child{border-top:0}
+.log .t{color:var(--ink-3);font-size:13px;font-variant-numeric:tabular-nums}
+.log .d{font-size:14px}
+.log .d small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
+.actor{font-weight:600}
+.actor.agent{color:var(--accent-ink)}
+.actor.you{color:var(--blue)}
+.actor.system{color:var(--amber)}
+.log li.flagged{background:#fdf6f4}
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:all .2s;pointer-events:none;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{color:var(--ink-3);font-size:12px;padding:20px 0 40px;border-top:1px solid var(--line)}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .sim .wrap{padding:8px 16px}
+  .who span.name{display:none}
+  .grid2{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  nav.tabs{overflow-x:auto}
+  .log li{grid-template-columns:1fr;gap:4px;padding:12px 14px}
+  .item{padding:14px}
+  .item-head .when{margin-left:0;width:100%}
+  .try .row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="4" width="22" height="4" rx="1.5" fill="#2f5d50"/><rect x="5" y="10" width="4" height="13" rx="1" fill="#2f5d50" opacity=".55"/><rect x="17" y="10" width="4" height="13" rx="1" fill="#2f5d50" opacity=".55"/></svg>
+      Lintel
+    </div>
+    <div class="who"><span class="name">Marit Hovenkamp · 7 homes</span><div class="avatar" aria-hidden="true">MH</div></div>
+  </div>
+</header>
+<div class="sim" role="note"><div class="wrap"><b>Concept prototype.</b> All agents, tenants, homes and payments are invented. Nothing calls a real AI model; every agent action is scripted.</div></div>
+
+<div class="wrap">
+  <section class="try" aria-labelledby="try-h">
+    <div class="row">
+      <div style="flex:1">
+        <h2 id="try-h">Try this (2 minutes)</h2>
+        <ol>
+          <li>In <b>Inbox</b>, approve the reply to Jonas as written. Tenant messages now meets every bar for the next level.</li>
+          <li>Open <b>Autonomy</b> and promote Tenant messages to act and report. Notice deposits can't go that far.</li>
+          <li>In <b>Audit trail</b>, report the rent reminder sent to Ilse as a mistake. Rent reminders drops a level on its own.</li>
+        </ol>
+      </div>
+      <button class="btn" data-action="reset">Reset demo</button>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" data-tab="inbox" aria-selected="true">Inbox <span class="count" id="inbox-count">0</span></button>
+    <button class="tab" role="tab" data-tab="autonomy" aria-selected="false">Autonomy <span class="dot" id="ready-dot" hidden></span></button>
+    <button class="tab" role="tab" data-tab="audit" aria-selected="false">Audit trail</button>
+  </nav>
+
+  <main id="view" aria-live="polite"></main>
+
+  <footer>Lintel is a fictional product. Prototype by Pragya Panda, built with Claude Code. Data resets on reload.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+const LEVELS = [
+  {name:"Suggest only", short:"Suggest", desc:"Agent drafts. You do it."},
+  {name:"Act with approval", short:"Approve", desc:"Agent acts after your OK."},
+  {name:"Act and report", short:"Report", desc:"Agent acts, tells you after."}
+];
+// Bars a workflow must clear (last 30 days) to be proposed for the next level.
+const RULES = {
+  1:{minDecisions:12, minRate:0.90, maxOverrides:2},
+  2:{minDecisions:40, minRate:0.95, maxOverrides:2}
+};
+
+function seed(){
+  return {
+    tab:"inbox",
+    auditFilter:"all",
+    editing:null,
+    readyNotified:{},
+    workflows:{
+      messages:{id:"messages", name:"Tenant messages", desc:"Routine replies to tenant questions", level:1, ceiling:2,
+        decisions:39, approved:37, errors:0, history:"aaaaoaaaaaaaaaaoaaaa".split("")},
+      reminders:{id:"reminders", name:"Rent reminders", desc:"Friendly nudges when rent is late", level:2, ceiling:2,
+        decisions:64, approved:63, errors:0, history:"aaaaaaaaaaaaaoaaaaaa".split("")},
+      indexation:{id:"indexation", name:"Rent indexation", desc:"Yearly rent increase proposals", level:0, ceiling:1,
+        ceilingReason:"Changes a tenant's contract, so you always sign off.",
+        decisions:11, approved:10, errors:0, history:"aaaoaaaaaaa".split("")},
+      deposits:{id:"deposits", name:"Deposit returns", desc:"Deductions and refunds at move out", level:1, ceiling:1,
+        ceilingReason:"Money leaves your account, so you always sign off.",
+        decisions:18, approved:17, errors:0, history:"aaaaaaaaoaaaaaaaaa".split("")}
+    },
+    inbox:[
+      {id:"i1", wf:"messages", tenant:"Jonas Verbeek", home:"Molenkade 14, flat 2", when:"Today, 09:12",
+        title:"Reply to Jonas about the boiler service",
+        incoming:"Hi! Is someone coming to service the boiler this year? Last time it was in December.",
+        draft:"Hi Jonas, yes. The yearly boiler service is booked for Tuesday 10 December between 8:00 and 12:00. The engineer has a key, so you don't need to be home. Let me know if that morning doesn't work and I'll move it.\n\nMarit",
+        why:["Matches a question type you've approved 14 times","Date taken from the service booking in your calendar","Tone copied from your last 5 sent replies"],
+        confidence:"High"},
+      {id:"i2", wf:"indexation", tenant:"Amara Osei", home:"Vinkenpad 3", when:"Today, 08:40",
+        title:"Yearly rent increase for Amara Osei",
+        money:[["Current rent","€1,240.00"],["Proposed increase (3.4%)","€42.16"],["New monthly rent from 1 February","€1,282.16"]],
+        why:["Lease anniversary is 1 February, notice must go out by 31 December","3.4% stays under the cap written in the lease","Last year you accepted the same method without changes"],
+        confidence:"High"},
+      {id:"i3", wf:"deposits", tenant:"Sanne de Wit", home:"Molenkade 14, flat 4", when:"Yesterday, 17:05",
+        title:"Return Sanne's deposit, minus cleaning",
+        money:[["Deposit held","€1,850.00"],["Oven and hob cleaning (invoice attached)","−€120.00"],["Refund to tenant","€1,730.00"]],
+        why:["Checkout photos show the oven needed a deep clean","Cleaning invoice matches the quote you approved","Everything else matches the move in report"],
+        confidence:"Medium"},
+      {id:"i4", wf:"messages", tenant:"Tomasz Nowak", home:"Vinkenpad 7", when:"Yesterday, 11:30",
+        title:"Reply to Tomasz about the service charge",
+        incoming:"I don't agree with the service charge statement. The garden costs are much higher than last year and I want to see the invoices before I pay.",
+        draft:"Hi Tomasz, thanks for flagging this. I'll send you the garden maintenance invoices for this year and last year by Friday so you can compare them. Let's hold the payment until you've had a look.\n\nMarit",
+        why:["Tenant disputes a charge","Agent found the two invoices but can't explain the increase"],
+        hold:"Held for you at every level: messages that dispute money never go out without a person reading them.",
+        confidence:"Low"}
+    ],
+    audit:[
+      {id:"a1", t:"Today, 07:30", wf:"reminders", actor:"agent", text:"Sent a rent reminder to Ilse Brandsma (Vinkenpad 5). Rent of €1,095 was 3 days late.", note:"Act and report · you were told in the morning summary", reportable:true},
+      {id:"a2", t:"Today, 07:30", wf:"reminders", actor:"agent", text:"Matched €1,310 from Pieter Lang to November rent for Molenkade 14, flat 1.", note:"Act and report"},
+      {id:"a3", t:"Yesterday, 16:48", wf:"messages", actor:"you", text:"Approved the reply to Lotte Smit about bin collection days.", note:"Sent as drafted"},
+      {id:"a4", t:"Yesterday, 14:02", wf:"deposits", actor:"you", text:"Approved the €1,500 deposit refund for Daan Kuiper.", note:"Paid out by the agent after approval"},
+      {id:"a5", t:"Mon, 10:15", wf:"messages", actor:"you", text:"Edited the reply to Pieter Lang before sending: changed the plumber's arrival window.", note:"Counted as an override"},
+      {id:"a6", t:"Mon, 07:30", wf:"reminders", actor:"agent", text:"Sent a second rent reminder to Tomasz Nowak (Vinkenpad 7).", note:"Act and report"},
+      {id:"a7", t:"Fri, 09:00", wf:"indexation", actor:"you", text:"Accepted the suggested increase for Lotte Smit and sent the letter yourself.", note:"Suggest only"},
+      {id:"a8", t:"Nov 12", wf:"reminders", actor:"you", text:"Promoted Rent reminders to act and report.", note:"64 decisions, 98% approved as drafted, no errors"}
+    ]
+  };
+}
+let S = seed();
+const $view = document.getElementById("view");
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function pct(w){return w.decisions? Math.round(w.approved/w.decisions*1000)/10 : 0}
+function overrides(w){return w.decisions - w.approved}
+function levelChip(l){return `<span class="chip l${l}">${LEVELS[l].name}</span>`}
+function now(){const d=new Date();return "Today, "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+
+function checks(w){
+  const next = w.level+1;
+  if(next>2) return null;
+  const r = RULES[next];
+  const rate = w.decisions? w.approved/w.decisions : 0;
+  return [
+    {label:`At least ${r.minDecisions} decisions`, ok:w.decisions>=r.minDecisions, val:`${w.decisions}`},
+    {label:`${Math.round(r.minRate*100)}% approved as drafted`, ok:rate>=r.minRate-1e-9, val:`${pct(w)}%`},
+    {label:`No more than ${r.maxOverrides} overrides`, ok:overrides(w)<=r.maxOverrides, val:`${overrides(w)}`},
+    {label:`No errors that reached a tenant`, ok:w.errors===0, val:`${w.errors}`}
+  ];
+}
+function isReady(w){
+  if(w.level>=w.ceiling) return false;
+  const c = checks(w); return !!c && c.every(x=>x.ok);
+}
+
+function log(wf, actor, text, note){
+  S.audit.unshift({id:"a"+Date.now()+Math.random(), t:now(), wf, actor, text, note});
+}
+function record(w, outcome){
+  w.decisions++; if(outcome==="a") w.approved++;
+  w.history.push(outcome); if(w.history.length>20) w.history.shift();
+}
+function afterDecision(w){
+  if(isReady(w) && !S.readyNotified[w.id]){
+    S.readyNotified[w.id]=true;
+    toast(`${w.name} cleared every bar. Review it in Autonomy.`);
+  }
+  if(!isReady(w)) S.readyNotified[w.id]=false;
+}
+
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3200);
+}
+
+/* ---------- views ---------- */
+function renderInbox(){
+  if(!S.inbox.length){
+    return `<p class="lede">Agent actions that need you land here.</p><div class="card empty"><b>All clear</b>Nothing waiting. Agents working on their own are in the audit trail.</div>`;
+  }
+  return `<p class="lede">Agent actions that need you. What you do here is the evidence each workflow's autonomy is built on: approving as drafted counts for it, editing or rejecting counts as an override.</p>
+  <div class="stack">${S.inbox.map(renderItem).join("")}</div>`;
+}
+function renderItem(it){
+  const w=S.workflows[it.wf];
+  const suggest = w.level===0;
+  const editing = S.editing===it.id;
+  let body = it.money
+    ? `<div class="draft money">${it.money.map((r,i)=>`<span class="${i===it.money.length-1?"total":""}">${esc(r[0])}</span><span class="${i===it.money.length-1?"total":""}" style="text-align:right">${esc(r[1])}</span>`).join("")}</div>`
+    : `<div class="sub" style="margin-bottom:8px">“${esc(it.incoming)}”</div>${editing?`<textarea id="edit-${it.id}" aria-label="Edit draft reply">${esc(it.draft)}</textarea>`:`<div class="draft">${esc(it.draft)}</div>`}`;
+  const mode = suggest ? "agent suggests this, you send it yourself" : (w.level===1 ? "agent does this once you approve" : "agent would normally do this alone");
+  const primary = suggest ? "Accept suggestion" : (it.money ? "Approve and pay" : "Approve and send");
+  const actions = editing
+    ? `<button class="btn primary" data-action="save-edit" data-id="${it.id}">Send edited version</button><button class="btn quiet" data-action="cancel-edit">Cancel</button>`
+    : `<button class="btn primary" data-action="approve" data-id="${it.id}">${primary}</button>
+       ${it.money?"":`<button class="btn" data-action="edit" data-id="${it.id}">Edit</button>`}
+       <button class="btn quiet danger" data-action="reject" data-id="${it.id}">${suggest?"Dismiss":"Reject"}</button>`;
+  return `<article class="card item">
+    <div class="item-head"><span class="chip">${esc(w.name)}</span>${levelChip(w.level)}<span class="chip ${it.confidence==="Low"?"err":""}">${esc(it.confidence)} confidence</span><span class="when">${esc(it.when)}</span></div>
+    <h3>${esc(it.title)}</h3>
+    <div class="sub">${esc(it.tenant)} · ${esc(it.home)} · ${mode}</div>
+    ${body}
+    ${it.hold?`<div class="hold">${esc(it.hold)}</div>`:""}
+    <details class="why"><summary>Why the agent proposed this</summary><ul>${it.why.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>
+    <div class="actions">${actions}</div>
+  </article>`;
+}
+
+function renderAutonomy(){
+  const order=["messages","reminders","indexation","deposits"];
+  return `<p class="lede">Every workflow climbs the same ladder on its own record. Lintel proposes a promotion when the evidence is there; you decide. Errors lower a level right away, without asking.</p>
+  <div class="grid2">${order.map(id=>renderWf(S.workflows[id])).join("")}</div>
+  <div class="card rules"><h3>How the ladder works</h3>
+    <p>To move from suggest only to act with approval: ${RULES[1].minDecisions} decisions, ${RULES[1].minRate*100}% approved as drafted, at most ${RULES[1].maxOverrides} overrides, no errors. To move up to act and report: ${RULES[2].minDecisions} decisions, ${RULES[2].minRate*100}% approved, at most ${RULES[2].maxOverrides} overrides, no errors. All counted over the last 30 days.</p>
+    <p>An override is any time you edit or reject what the agent drafted. An error is a mistake that reached a tenant or your books. One error drops the workflow a level immediately.</p>
+    <p>Some workflows have a ceiling. Anything that moves money out or changes a contract stops at act with approval.</p>
+  </div>`;
+}
+function renderWf(w){
+  const rungs = LEVELS.map((L,i)=>{
+    const cls = i===w.level?"now":(i<w.level?"done":(i>w.ceiling?"locked":""));
+    return `<div class="rung ${cls}">${i>w.ceiling?'<span class="lock" aria-label="Locked">🔒</span>':""}<b>${L.name}</b>${L.desc}</div>`;
+  }).join("");
+  const c = checks(w);
+  const atCeiling = w.level>=w.ceiling;
+  const ready = isReady(w);
+  const spark = w.history.map(h=>`<i class="${h==="a"?"":h}" title="${h==="a"?"Approved as drafted":h==="o"?"Override":"Error"}"></i>`).join("");
+  let crit="";
+  if(c && !atCeiling){
+    crit = `<ul class="criteria"><li class="t">Evidence for ${LEVELS[w.level+1].name.toLowerCase()}</li>${c.map(x=>`<li class="${x.ok?"ok":"no"}"><span class="m">${x.ok?"✓":"·"}</span>${x.label}<span class="x">${x.val}</span></li>`).join("")}</ul>`;
+  } else if(atCeiling && w.level<2){
+    crit = `<ul class="criteria"><li class="t">Ceiling reached</li><li>${esc(w.ceilingReason)}</li></ul>`;
+  } else {
+    crit = `<ul class="criteria"><li class="t">Top of the ladder</li><li>Stays here while it keeps a clean record. You'll see everything it did in the audit trail and morning summary.</li></ul>`;
+  }
+  const notice = w.demotedNote?`<div class="notice">${esc(w.demotedNote)}</div>`:"";
+  const readyBox = ready?`<div class="ready"><b>Ready to promote.</b> This workflow cleared every bar. It won't move up until you say so.</div>`:"";
+  return `<article class="card wf" id="wf-${w.id}">
+    <div class="wf-head"><div><h3>${esc(w.name)}</h3><p>${esc(w.desc)}</p></div>${levelChip(w.level)}</div>
+    <div class="ladder">${rungs}</div>
+    ${w.level<2 && w.ceiling<2?`<p class="ceil">🔒 Ceiling: ${LEVELS[w.ceiling].name.toLowerCase()}.</p>`:""}
+    <div class="metrics">
+      <div class="metric"><div class="v">${w.decisions}</div><div class="k">Decisions</div></div>
+      <div class="metric"><div class="v">${pct(w)}%</div><div class="k">Approved as drafted</div></div>
+      <div class="metric"><div class="v">${overrides(w)}</div><div class="k">Overrides</div></div>
+      <div class="metric ${w.errors?"bad":""}"><div class="v">${w.errors}</div><div class="k">Errors</div></div>
+    </div>
+    <div class="spark" aria-label="Last ${w.history.length} decisions"><span>Last ${w.history.length}</span>${spark}</div>
+    ${crit}${readyBox}${notice}
+    <div class="actions">
+      ${ready?`<button class="btn primary" data-action="promote" data-wf="${w.id}">Promote to ${LEVELS[w.level+1].name.toLowerCase()}</button>`:""}
+      ${w.level>0?`<button class="btn quiet" data-action="demote" data-wf="${w.id}">Lower to ${LEVELS[w.level-1].name.toLowerCase()}</button>`:""}
+    </div>
+  </article>`;
+}
+
+function renderAudit(){
+  const f=S.auditFilter;
+  const opts=[["all","All"],["messages","Tenant messages"],["reminders","Rent reminders"],["indexation","Rent indexation"],["deposits","Deposit returns"]];
+  const rows=S.audit.filter(a=>f==="all"||a.wf===f);
+  return `<p class="lede">Everything the agents did, everything you decided, and every change in autonomy. Actions taken on their own can be reported as a mistake, which counts as an error.</p>
+  <div class="filters" role="group" aria-label="Filter by workflow">${opts.map(o=>`<button class="filter" data-action="filter" data-f="${o[0]}" aria-pressed="${f===o[0]}">${o[1]}</button>`).join("")}</div>
+  <div class="card"><ul class="log">${rows.length?rows.map(a=>{
+    const w=S.workflows[a.wf];
+    const who={agent:"Agent",you:"You",system:"Lintel"}[a.actor];
+    return `<li class="${a.flagged?"flagged":""}"><span class="t">${esc(a.t)}</span>
+      <div class="d"><span class="actor ${a.actor}">${who}</span> · ${esc(a.text)}<small>${esc(w.name)} · ${esc(a.note||"")}</small></div>
+      <div>${a.reportable&&!a.flagged?`<button class="btn quiet danger" data-action="report" data-id="${a.id}">Report a mistake</button>`:a.flagged?'<span class="chip err">Reported</span>':""}</div></li>`;
+  }).join(""):`<li><span></span><div class="d" style="color:var(--ink-3)">Nothing yet for this workflow.</div></li>`}</ul></div>`;
+}
+
+function render(){
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===S.tab));
+  document.getElementById("inbox-count").textContent=S.inbox.length;
+  document.getElementById("ready-dot").hidden = !Object.values(S.workflows).some(isReady);
+  $view.innerHTML = S.tab==="inbox"?renderInbox():S.tab==="autonomy"?renderAutonomy():renderAudit();
+}
+
+/* ---------- actions ---------- */
+function decide(id, outcome, editedText){
+  const it=S.inbox.find(x=>x.id===id); if(!it) return;
+  const w=S.workflows[it.wf];
+  record(w, outcome);
+  S.inbox=S.inbox.filter(x=>x.id!==id);
+  S.editing=null;
+  if(outcome==="a"){
+    if(w.level===0) log(w.id,"you",`Accepted the suggestion: ${it.title}.`,"Suggest only · you send it yourself");
+    else log(w.id,"you",`Approved: ${it.title}.`, it.money?"Paid out by the agent after approval":"Sent as drafted");
+    toast(it.money?"Approved. Counted as approved as drafted.":"Approved. Counted toward "+w.name+"'s record.");
+  } else if(editedText!=null){
+    log(w.id,"you",`Edited before sending: ${it.title}.`,"Counted as an override · sent: “"+editedText.slice(0,80)+(editedText.length>80?"…":"")+"”");
+    toast("Sent your version. Counted as an override.");
+  } else {
+    log(w.id,"you",`Rejected: ${it.title}.`,"Counted as an override");
+    toast("Rejected. Counted as an override.");
+  }
+  afterDecision(w);
+}
+
+document.addEventListener("click", e=>{
+  const tab=e.target.closest(".tab");
+  if(tab){S.tab=tab.dataset.tab; S.editing=null; render(); return;}
+  const b=e.target.closest("[data-action]"); if(!b) return;
+  const a=b.dataset.action;
+  if(a==="reset"){S=seed(); render(); toast("Demo reset."); return;}
+  if(a==="approve") decide(b.dataset.id,"a");
+  if(a==="reject") decide(b.dataset.id,"o");
+  if(a==="edit"){S.editing=b.dataset.id;}
+  if(a==="cancel-edit"){S.editing=null;}
+  if(a==="save-edit"){const v=document.getElementById("edit-"+b.dataset.id).value.trim(); decide(b.dataset.id,"o",v);}
+  if(a==="promote"){
+    const w=S.workflows[b.dataset.wf]; if(!isReady(w)) return;
+    w.level++; w.demotedNote=null;
+    log(w.id,"you",`Promoted ${w.name} to ${LEVELS[w.level].name.toLowerCase()}.`,`${w.decisions} decisions, ${pct(w)}% approved as drafted, ${w.errors} errors`);
+    toast(`${w.name} now ${LEVELS[w.level].name.toLowerCase()}.`);
+  }
+  if(a==="demote"){
+    const w=S.workflows[b.dataset.wf]; if(w.level===0) return;
+    w.level--; S.readyNotified[w.id]=false;
+    log(w.id,"you",`Lowered ${w.name} to ${LEVELS[w.level].name.toLowerCase()}.`,"Your call, no reason needed");
+    toast(`${w.name} lowered to ${LEVELS[w.level].name.toLowerCase()}.`);
+  }
+  if(a==="report"){
+    const entry=S.audit.find(x=>x.id===b.dataset.id); if(!entry) return;
+    entry.flagged=true;
+    const w=S.workflows[entry.wf];
+    w.errors++; w.history.push("e"); if(w.history.length>20) w.history.shift();
+    const from=w.level;
+    if(w.level>0) w.level--;
+    w.demotedNote=`Lowered automatically from ${LEVELS[from].name.toLowerCase()} after you reported a mistake. It can't be proposed for promotion again until the error is older than 30 days.`;
+    log(w.id,"you",`Reported a mistake: ${entry.text}`,"Counted as an error");
+    log(w.id,"system",`Lowered ${w.name} to ${LEVELS[w.level].name.toLowerCase()} after a reported mistake.`,"Automatic · new reminders now wait for your approval");
+    toast(`${w.name} dropped to ${LEVELS[w.level].name.toLowerCase()}.`);
+  }
+  if(a==="filter"){S.auditFilter=b.dataset.f;}
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>
