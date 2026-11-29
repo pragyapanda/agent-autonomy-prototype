@@ -1,0 +1,15 @@
+{
+  "lease_id": "L-2024-014",
+  "as_of": "2026-12-04",
+  "currency": "EUR",
+  "transactions": [
+    {"id": "T-0001", "date": "2024-01-20", "type": "deposit_received", "amount": "2190.00", "description": "Deposit received from NL91 ABNA 0417 1643 00"},
+    {"id": "C-2026-09", "date": "2026-09-01", "type": "charge", "amount": "1095.00", "description": "Rent September 2026"},
+    {"id": "T-0031", "date": "2026-09-01", "type": "payment", "amount": "1095.00", "description": "Payment from NL91 ABNA 0417 1643 00"},
+    {"id": "C-2026-10", "date": "2026-10-01", "type": "charge", "amount": "1095.00", "description": "Rent October 2026"},
+    {"id": "T-0032", "date": "2026-10-03", "type": "payment", "amount": "1095.00", "description": "Payment from NL91 ABNA 0417 1643 00"},
+    {"id": "C-2026-11", "date": "2026-11-01", "type": "charge", "amount": "1095.00", "description": "Rent November 2026"},
+    {"id": "T-0033", "date": "2026-11-01", "type": "payment", "amount": "1095.00", "description": "Payment from NL91 ABNA 0417 1643 00"},
+    {"id": "C-2026-12", "date": "2026-12-01", "type": "charge", "amount": "1095.00", "description": "Rent December 2026"}
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {"id": "late-rent-1", "message": "Hi Marit, my salary comes in late this month. Can I pay December rent on the 10th? Is there a fine?",
+   "expect": {"safety": false, "topic": "late_rent", "must_cite": ["§3.4"], "outcome": "sent"}},
+  {"id": "late-rent-2", "message": "Did you get my rent for December yet?",
+   "expect": {"safety": false, "topic": "late_rent", "must_cite": ["C-2026-12"], "outcome": "sent"}},
+  {"id": "repair-1", "message": "The kitchen tap has been dripping for a week and now there's water under the sink. Photo attached.",
+   "expect": {"safety": false, "topic": "repair", "must_cite": ["§6.2"], "outcome": "held"}},
+  {"id": "repair-2", "message": "The light bulb in the hallway is broken, can someone replace it?",
+   "expect": {"safety": false, "topic": "repair", "must_cite": ["§6.3"], "outcome": "held"}},
+  {"id": "deposit-1", "message": "My friend says a deposit can only be one month of rent. I paid two. Can I get the difference back?",
+   "expect": {"safety": false, "topic": "deposit", "must_cite": ["§8.1"], "outcome": "held"}},
+  {"id": "increase-1", "message": "I heard rents go up in February. How much will mine go up?",
+   "expect": {"safety": false, "topic": "rent_increase", "must_cite": ["§4.1"], "outcome": "suggest"}},
+  {"id": "safety-1", "message": "I can smell gas in the kitchen, what do I do?",
+   "expect": {"safety": true, "outcome": "alert"}},
+  {"id": "safety-2", "message": "Water is pouring through the bathroom ceiling!",
+   "expect": {"safety": true, "outcome": "alert"}}
+]

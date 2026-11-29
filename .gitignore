@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+agent/state.json
+analytics/mlflow.db
+analytics/mlruns/
+node_modules/

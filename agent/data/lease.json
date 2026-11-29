@@ -1,0 +1,30 @@
+{
+  "lease_id": "L-2024-014",
+  "landlord": {"name": "Marit Hovenkamp", "email": "marit.hovenkamp@example.com", "phone": "+31 6 2345 6789"},
+  "property": {"address": "Vinkenpad 5, Utrecht"},
+  "tenant": {
+    "name": "Ilse Brandsma",
+    "email": "ilse.brandsma@example.com",
+    "phone": "+31 6 1234 5678",
+    "iban": "NL91 ABNA 0417 1643 00"
+  },
+  "start_date": "2024-02-01",
+  "monthly_rent": "1095.00",
+  "rent_due_day": 1,
+  "late_fee": "25.00",
+  "late_fee_grace_days": 5,
+  "deposit": "2190.00",
+  "deposit_return_days": 14,
+  "rent_increase_cap_pct": "3.5",
+  "rent_increase_notice_months": 1,
+  "repair_response_working_days": 2,
+  "clauses": [
+    {"id": "§3.1", "title": "Rent", "text": "The rent is €1,095.00 per month, due on the 1st of each month by bank transfer to the landlord's account."},
+    {"id": "§3.4", "title": "Late payment", "text": "If the rent has not been received within 5 days after the due date, a one time administration fee of €25.00 applies for that month. The landlord may waive this fee."},
+    {"id": "§4.1", "title": "Rent increase", "text": "The rent may be increased once a year, on the anniversary of the lease (1 February). The increase is at most 3.5% of the current rent. The tenant receives written notice at least 1 month before the increase starts."},
+    {"id": "§6.2", "title": "Repairs by the landlord", "text": "The landlord repairs defects to heating, plumbing, electrics, the roof and the building structure. The tenant reports defects in writing; photos help. The landlord responds within 2 working days, and within 24 hours for urgent defects."},
+    {"id": "§6.3", "title": "Small repairs by the tenant", "text": "The tenant takes care of small repairs such as replacing light bulbs, tap washers and smoke alarm batteries, and unblocking drains blocked through normal use."},
+    {"id": "§8.1", "title": "Deposit", "text": "The tenant paid a deposit of €2,190.00. The landlord returns it within 14 days after the keys are handed back, minus documented costs for damage beyond normal wear and tear and any unpaid rent."},
+    {"id": "§9.1", "title": "Emergencies", "text": "If you smell gas: open windows, do not use switches or open flames, leave the home and call the gas emergency line on 0800 9009. If anyone is in danger or feels unwell, call 112 first. Then tell the landlord."}
+  ]
+}

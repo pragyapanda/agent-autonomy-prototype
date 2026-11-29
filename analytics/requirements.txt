@@ -1,0 +1,2 @@
+# Next step, not in production: offline evals. Install on top of ../requirements.txt
+mlflow==3.18.0

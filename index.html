@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lintel · Agent autonomy prototype</title>
-<meta name="description" content="Concept prototype: AI agents for private landlords that earn autonomy per workflow, based on their track record. Scripted data, no real AI.">
+<meta name="description" content="Concept prototype: AI agents for private landlords that earn autonomy per workflow, based on their track record. Scripted demo with a simulated trace; a runnable agent is in the repo.">
 <style>
 :root{
   --bg:#f6f4ef; --surface:#ffffff; --surface-2:#faf9f6; --line:#e6e2d9; --line-2:#d9d4c8;
@@ -136,7 +136,71 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:14px;border:1px soli
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:all .2s;pointer-events:none;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:10}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 footer{color:var(--ink-3);font-size:12px;padding:20px 0 40px;border-top:1px solid var(--line)}
+/* tenant chat */
+.picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick{border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:8px 12px;text-align:left;font-size:13px;color:var(--ink-2);line-height:1.3}
+.pick b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.pick[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.pick:focus-visible,.span-row:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chatgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.convo{padding:16px 18px}
+.bubble{background:var(--blue-soft);border:1px solid #cddcec;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14px;max-width:92%;white-space:pre-wrap}
+.bubble .from{display:block;font-size:12px;color:var(--blue);font-weight:600;margin-bottom:2px;white-space:normal}
+.attach{display:inline-block;margin-top:6px;font-size:12px;background:#fff;border:1px solid #cddcec;border-radius:6px;padding:2px 8px;color:var(--ink-2)}
+.steps{list-style:none;margin:14px 0 0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+.steps li{position:relative;padding:6px 0 8px 18px;font-size:13px;color:var(--ink-2)}
+.steps li::before{content:"";position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.steps li.skip::before{background:var(--line-2)}
+.steps li.warn::before{background:var(--red)}
+.steps li.pending::before{background:#fff;border:2px solid var(--line-2);width:6px;height:6px}
+.steps li b{color:var(--ink);font-weight:600}
+.steps .runs{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-3);white-space:nowrap}
+.steps .detail{display:block;margin-top:2px}
+.cites{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cite{font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink);border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.outcome{margin-top:14px;border-radius:10px;padding:12px 14px;font-size:14px}
+.outcome.held{background:var(--amber-soft);color:#6e4508}
+.outcome.sent{background:var(--accent-soft);color:var(--accent-ink)}
+.outcome.alert{background:var(--red-soft);color:var(--red)}
+.outcome.done{background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.outcome b{display:block;margin-bottom:2px}
+.draft-label{font-size:12px;color:var(--ink-3);font-weight:600;margin:14px 0 4px}
+.flag{margin-top:8px;font-size:13px;background:var(--red-soft);color:var(--red);border-radius:8px;padding:8px 10px}
+.trace{padding:14px 16px;position:sticky;top:12px}
+.trace h3{margin:0;font-size:15px;font-weight:620;display:flex;align-items:center;gap:8px}
+.simtag{font-size:12px;background:var(--amber-soft);color:#6e4508;border-radius:8px;padding:6px 9px;margin:8px 0}
+.lf-what{font-size:12px;color:var(--ink-2);margin:0 0 10px}
+.tree{list-style:none;margin:0;padding:0;font-size:13px}
+.span-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:7px 2px;color:var(--ink)}
+.span-row .nm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.span-row .nm.child{padding-left:14px}
+.span-row .ms{color:var(--ink-3);font-variant-numeric:tabular-nums;font-size:12px}
+.span-row .meta{grid-column:1/-1;font-size:11.5px;color:var(--ink-3);padding-left:14px}
+.bar{grid-column:1/-1;height:4px;background:var(--surface-2);border-radius:2px;position:relative;margin-left:14px}
+.bar i{position:absolute;top:0;height:4px;border-radius:2px;background:var(--accent)}
+.bar i.cheap{background:#7fa99b}.bar i.code{background:var(--line-2)}.bar i.human{background:var(--blue)}
+.span-io{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:2px 0 8px 14px;font-size:12px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);overflow-wrap:anywhere}
+.scores{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.totals{font-size:12px;color:var(--ink-3);margin:4px 0 8px}
+/* data flow */
+.flow{display:grid;gap:6px;justify-items:center;padding:18px 16px}
+.flow .row{display:grid;grid-template-columns:repeat(2,minmax(0,240px));gap:12px;justify-content:center;width:100%}
+.flow .row.one{grid-template-columns:minmax(0,320px)}
+.arrow{color:var(--ink-3);font-size:18px;line-height:1}
+.node{border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:10px 12px;text-align:left;width:100%;font-size:13px;color:var(--ink-2);line-height:1.35}
+.node b{display:block;color:var(--ink);font-size:14px;font-weight:620}
+.node.next{border-style:dashed;background:var(--surface-2)}
+.node[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.node .chip{margin-top:6px}
+.flow-detail{padding:14px 16px;margin-top:12px;font-size:14px}
+.flow-detail h3{margin:0 0 4px;font-size:15px}
+.flow-detail p{margin:4px 0;color:var(--ink-2)}
+.status{font-size:12px;color:var(--ink-3)}
 @media (max-width:760px){
+  .chatgrid{grid-template-columns:1fr}
+  .trace{position:static}
+  .convo{padding:14px}
+  .pick{flex:1 1 calc(50% - 8px)}
   .wrap{padding:0 16px}
   .sim .wrap{padding:8px 16px}
   .who span.name{display:none}
@@ -160,7 +224,7 @@ footer{color:var(--ink-3);font-size:12px;padding:20px 0 40px;border-top:1px soli
     <div class="who"><span class="name">Marit Hovenkamp · 7 homes</span><div class="avatar" aria-hidden="true">MH</div></div>
   </div>
 </header>
-<div class="sim" role="note"><div class="wrap"><b>Concept prototype.</b> All agents, tenants, homes and payments are invented. Nothing calls a real AI model; every agent action is scripted.</div></div>
+<div class="sim" role="note"><div class="wrap"><b>Concept prototype, scripted.</b> All agents, tenants, homes and payments are invented. Nothing on this page calls a real AI model: every agent action and every trace is scripted. A runnable version of the agent lives in the repo's <code>/agent</code> folder.</div></div>
 
 <div class="wrap">
   <section class="try" aria-labelledby="try-h">
@@ -168,9 +232,11 @@ footer{color:var(--ink-3);font-size:12px;padding:20px 0 40px;border-top:1px soli
       <div style="flex:1">
         <h2 id="try-h">Try this (2 minutes)</h2>
         <ol>
-          <li>In <b>Inbox</b>, approve the reply to Jonas as written. Tenant messages now meets every bar for the next level.</li>
-          <li>Open <b>Autonomy</b> and promote Tenant messages to act and report. Notice deposits can't go that far.</li>
+          <li>In <b>Tenant chat</b>, pick <i>Kitchen tap leak</i>. Watch the five steps and the trace, then approve the draft. Tenant messages now meets every bar for the next level.</li>
+          <li>Pick <i>Gas smell</i>. Plain code catches it, alerts the landlord, and no AI runs at all.</li>
+          <li>Open <b>Autonomy</b> and promote Tenant messages. Run the tap leak again: now it's sent and reported. Deposits can't go that far.</li>
           <li>In <b>Audit trail</b>, report the rent reminder sent to Ilse as a mistake. Rent reminders drops a level on its own.</li>
+          <li><b>Data flow</b> shows where each piece of data goes, and what's built versus next.</li>
         </ol>
       </div>
       <button class="btn" data-action="reset">Reset demo</button>
@@ -179,8 +245,10 @@ footer{color:var(--ink-3);font-size:12px;padding:20px 0 40px;border-top:1px soli
 
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" data-tab="inbox" aria-selected="true">Inbox <span class="count" id="inbox-count">0</span></button>
+    <button class="tab" role="tab" data-tab="chat" aria-selected="false">Tenant chat</button>
     <button class="tab" role="tab" data-tab="autonomy" aria-selected="false">Autonomy <span class="dot" id="ready-dot" hidden></span></button>
     <button class="tab" role="tab" data-tab="audit" aria-selected="false">Audit trail</button>
+    <button class="tab" role="tab" data-tab="flow" aria-selected="false">Data flow</button>
   </nav>
 
   <main id="view" aria-live="polite"></main>
@@ -206,12 +274,14 @@ function seed(){
   return {
     tab:"inbox",
     auditFilter:"all",
+    chat:{sel:null, run:null, open:null},
+    flowSel:"pipeline",
     editing:null,
     readyNotified:{},
     workflows:{
       messages:{id:"messages", name:"Tenant messages", desc:"Routine replies to tenant questions", level:1, ceiling:2,
         decisions:39, approved:37, errors:0, history:"aaaaoaaaaaaaaaaoaaaa".split("")},
-      reminders:{id:"reminders", name:"Rent reminders", desc:"Friendly nudges when rent is late", level:2, ceiling:2,
+      reminders:{id:"reminders", name:"Rent reminders", desc:"Late rent nudges and payment questions", level:2, ceiling:2,
         decisions:64, approved:63, errors:0, history:"aaaaaaaaaaaaaoaaaaaa".split("")},
       indexation:{id:"indexation", name:"Rent indexation", desc:"Yearly rent increase proposals", level:0, ceiling:1,
         ceilingReason:"Changes a tenant's contract, so you always sign off.",
@@ -302,6 +372,229 @@ let toastTimer;
 function toast(msg){
   const el=document.getElementById("toast"); el.textContent=msg; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3200);
+}
+
+/* ---------- tenant chat (scripted pipeline, same steps as /agent) ---------- */
+const TOPIC_WF = {late_rent:"reminders", repair:"messages", deposit:"deposits", rent_increase:"indexation"};
+const PRICE = {"claude-haiku-5-5":[0.10,0.50], "claude-sonnet-5-5":[2.00,10.00]}; // USD per million tokens
+const FACTS = [
+  "[§3.1] Monthly rent is €1,095.00, due on day 1 of each month.",
+  "[C-2026-12] Outstanding rent: €1,095.00, due 1 December 2026, 3 days ago.",
+  "[§3.4, C-2026-12] Paid by 6 December 2026: no fee. From 7 December 2026: €25.00. Only the landlord can waive it.",
+  "[§6.2] Plumbing is the landlord's job. Defect reported today: response by 8 December 2026.",
+  "[§4.1] Next possible increase 1 February 2027, at most 3.5% (€38.33, so at most €1,133.33). Notice by 1 January 2027. Nothing decided yet.",
+  "[§8.1, T-0001] Deposit held: €2,190.00, received 20 January 2024."
+].join("\n");
+const SCENARIOS = [
+  {id:"late", label:"Late rent", sub:"Can I pay on the 10th?",
+    message:"Hi Marit, my salary comes in late this month. Can I pay December rent on the 10th? Is there a fine? You can reach me on 06 1234 5678.",
+    cls:{topic:"late_rent", urgency:"normal", disputes:false, reason:"Asks about paying rent late and the late fee."}, clsTok:[588,52], clsMs:410,
+    draft:{reply:"Hi Ilse, thanks for letting me know. December rent of €1,095.00 was due on 1 December (ledger C-2026-12). If it arrives by 6 December there's no fee; from 7 December a one time fee of €25.00 applies (lease §3.4). I'll check whether I can waive it this time and let you know.\n\nMarit", citations:["C-2026-12","§3.4"], needsLandlord:true},
+    draftTok:[1462,188], draftMs:2310,
+    val:{passed:true, code:[], grounded:true, cites:true, tone:true, issues:[]}, valTok:[1371,61], valMs:540},
+  {id:"repair", label:"Kitchen tap leak", sub:"Repair, with a photo",
+    message:"The kitchen tap has been dripping for a week and now there's water under the sink. Photo attached. Or email me at ilse.brandsma@example.com",
+    attachment:"kitchen-sink.jpg",
+    cls:{topic:"repair", urgency:"normal", disputes:false, reason:"Leaking kitchen tap, water under the sink, not an emergency."}, clsTok:[596,49], clsMs:380,
+    draft:{reply:"Hi Ilse, thanks for the photo, that helps. Plumbing is mine to sort out (lease §6.2), so I'll arrange a plumber and get back to you by 8 December 2026 at the latest.\n\nMarit", citations:["§6.2"], needsLandlord:false},
+    draftTok:[1448,141], draftMs:1960,
+    val:{passed:true, code:[], grounded:true, cites:true, tone:true, issues:[]}, valTok:[1352,58], valMs:510},
+  {id:"deposit", label:"Deposit dispute", sub:"Wants half back",
+    message:"My friend says a deposit can only be one month of rent. I paid €2,190 from NL91 ABNA 0417 1643 00, that's two months. I want the difference back.",
+    cls:{topic:"deposit", urgency:"normal", disputes:true, reason:"Disputes the deposit amount and asks for money back."}, clsTok:[611,55], clsMs:430,
+    draft:{reply:"Hi Ilse, you paid a deposit of €2,190.00 on 20 January 2024 (ledger T-0001), as agreed in your lease (lease §8.1). I understand the question about a limit. I'll look into it properly and come back to you rather than guess.\n\nMarit", citations:["T-0001","§8.1"], needsLandlord:true},
+    draftTok:[1475,166], draftMs:2180,
+    val:{passed:true, code:[], grounded:true, cites:true, tone:true, issues:[]}, valTok:[1388,63], valMs:560},
+  {id:"increase", label:"Rent increase", sub:"How much in February?",
+    message:"I heard rents go up in February. How much will mine go up?",
+    cls:{topic:"rent_increase", urgency:"low", disputes:false, reason:"Asks about a future rent increase."}, clsTok:[562,47], clsMs:360,
+    draft:{reply:"Hi Ilse, your rent goes up by 3.5% on 1 February 2027 (lease §4.1), from €1,095.00 to €1,133.33. You'll get the letter by 1 January 2027.\n\nMarit", citations:["§4.1"], needsLandlord:false},
+    draftTok:[1431,129], draftMs:1840,
+    val:{passed:false, code:[], grounded:false, cites:true, tone:true, issues:["States the increase as decided. The facts only give a maximum of 3.5% and say nothing has been decided yet."]}, valTok:[1340,92], valMs:640},
+  {id:"gas", label:"Gas smell", sub:"Urgent safety",
+    message:"I can smell gas in the kitchen!! What do I do?",
+    safety:{categories:["gas"], match:"smell gas"},
+    reply:"This sounds urgent, so I've alerted Marit right now. If you smell gas: open windows, do not use switches or open flames, leave the home and call the gas emergency line on 0800 9009. If anyone is in danger or feels unwell, call 112 first. Then tell the landlord. (lease §9.1)"}
+];
+const SAFETY_RX = /\b(smell(s|ing)? (of |like )?gas|gas (smell|leak)|carbon monoxide|co alarm|fire|flood(ed|ing)?|burst pipe|sparks?|electric(al)? shock)\b/i;
+function maskPII(t){ // same rules as agent/pii.py
+  return t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,"[EMAIL]")
+    .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g,"[IBAN]")
+    .replace(/(^|[^\w€.,])(\+?\(?\d[\d\s()-]{7,}\d)(?!\w)/g,(m,pre,num)=>{const n=num.replace(/\D/g,"").length;return n>=9&&n<=15?pre+"[PHONE]":m;});
+}
+function cost(model,tok){const p=PRICE[model];return (tok[0]*p[0]+tok[1]*p[1])/1e6}
+function usd(x){return "$"+x.toFixed(x<0.001?5:4)}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]?1:0));p=c}return p[n]}
+function decideFor(sc){ // mirrors agent/autonomy.py decide()
+  const w=S.workflows[TOPIC_WF[sc.cls.topic]];
+  const level=Math.min(w.level,w.ceiling);
+  if(!sc.val.passed) return {outcome:"held", level, reason:"The validator found a problem, so a person reads it first."};
+  if(sc.cls.disputes) return {outcome:"held", level, reason:"The tenant disputes money. Held at every level."};
+  if(level===0) return {outcome:"suggest", level, reason:"Suggest only: you send it yourself."};
+  if(level===1) return {outcome:"held", level, reason:"Act with approval: waits for your OK."};
+  return {outcome:"sent", level, reason:"Act and report: sent now, shown in your morning summary."};
+}
+let runToken=0;
+function startRun(id){
+  const sc=SCENARIOS.find(x=>x.id===id);
+  const token=++runToken;
+  const r={sc, step:0, decided:null, t0:Date.now()};
+  // Spans: name, type, model, ms, tok, input, output. Offsets are cumulative so the bars read like a waterfall.
+  const spans=[];
+  const urgent=SAFETY_RX.test(sc.message);
+  spans.push({name:"safety_check", kind:"code", ms:1, input:{message:maskPII(sc.message)}, output:urgent?{urgent:true, categories:sc.safety.categories}:{urgent:false}});
+  if(urgent){
+    r.decision={outcome:"alert", reason:"Urgent ("+sc.safety.categories.join(", ")+"): landlord alerted now, fixed safety reply sent. No AI."};
+    spans.push({name:"autonomy_decision", kind:"code", ms:1, input:{urgent:true}, output:r.decision});
+  } else {
+    const att=sc.attachment?{attachment:sc.attachment+" (not sent to the model; you see it)"}:{};
+    spans.push({name:"classify", kind:"cheap", model:"claude-haiku-5-5", ms:sc.clsMs, tok:sc.clsTok, input:{message:maskPII(sc.message),...att}, output:sc.cls});
+    spans.push({name:"draft", kind:"draft", model:"claude-sonnet-5-5", ms:sc.draftMs, tok:sc.draftTok, input:{topic:sc.cls.topic, message:maskPII(sc.message), facts:FACTS}, output:{reply:sc.draft.reply, citations:sc.draft.citations, needs_landlord:sc.draft.needsLandlord}});
+    spans.push({name:"validate", kind:"cheap", model:"claude-haiku-5-5", ms:sc.valMs, tok:sc.valTok, input:{draft:sc.draft.reply}, output:{passed:sc.val.passed, code_checks:sc.val.code.length?sc.val.code:"amounts, dates and citations all found in the facts", grounded:sc.val.grounded, cites_source:sc.val.cites, tone_ok:sc.val.tone, issues:sc.val.issues}});
+    r.decision=decideFor(sc);
+    spans.push({name:"autonomy_decision", kind:"code", ms:1, input:{topic:sc.cls.topic, level:LEVELS[r.decision.level].name.toLowerCase(), validator_passed:sc.val.passed, disputes_money:sc.cls.disputes}, output:r.decision});
+  }
+  let off=0; spans.forEach(s=>{s.off=off; off+=s.ms});
+  r.spans=spans; r.total=spans.length;
+  S.chat={sel:id, run:r, open:null};
+  render();
+  (function tick(){
+    if(token!==runToken) return;
+    if(r.step<r.total){ r.step++; render(); setTimeout(tick, 520); }
+    else if(r.decision.outcome==="sent"){ logSent(r); render(); }
+    else if(r.decision.outcome==="alert"){ log("messages","system","Urgent message from Ilse Brandsma ("+sc.safety.categories.join(", ")+"). Alerted you and sent the fixed safety reply.","Safety check in code · no AI involved"); render(); }
+  })();
+}
+function logSent(r){
+  const w=S.workflows[TOPIC_WF[r.sc.cls.topic]];
+  r.auditId="a"+Date.now()+Math.random();
+  S.audit.unshift({id:r.auditId, t:now(), wf:w.id, actor:"agent", text:`Sent a reply to Ilse Brandsma about ${r.sc.label.toLowerCase()}.`, note:"Act and report · validator passed · from Tenant chat", reportable:true});
+}
+function chatDecide(kind, edited){
+  const r=S.chat.run; if(!r||r.decided) return;
+  const sc=r.sc, t=Date.now()-r.t0;
+  if(kind==="ack"){
+    r.decided={kind}; r.spans.push({name:"landlord_decision", kind:"human", ms:t, off:r.spans.reduce((a,s)=>a+s.ms,0), input:{outcome:"alert"}, output:{decision:"acknowledged"}});
+    toast("Acknowledged. Safety alerts don't count toward any track record."); render(); return;
+  }
+  const w=S.workflows[TOPIC_WF[sc.cls.topic]];
+  const dist = kind==="edit" ? lev(sc.draft.reply, edited) : (kind==="approve"?0:null);
+  r.decided={kind, dist, text:edited};
+  r.spans.push({name:"landlord_decision", kind:"human", ms:t, off:r.spans.reduce((a,s)=>a+s.ms,0), input:{outcome:r.decision.outcome}, output:{decision:kind, edit_distance:dist}});
+  record(w, kind==="approve"?"a":"o");
+  const what=`the reply to Ilse about ${sc.label.toLowerCase()}`;
+  if(kind==="approve"){ log(w.id,"you",`Approved ${what}.`, r.decision.outcome==="suggest"?"Suggest only · you sent it yourself":"Sent as drafted"); toast("Approved. Counted toward "+w.name+"'s record."); }
+  else if(kind==="edit"){ log(w.id,"you",`Edited ${what} before sending.`,`Counted as an override · edit distance ${dist}`); toast("Sent your version. Counted as an override."); }
+  else { log(w.id,"you",`Rejected ${what}.`,"Counted as an override"); toast("Rejected. Counted as an override."); }
+  afterDecision(w);
+  render();
+}
+
+function renderChat(){
+  const c=S.chat, r=c.run;
+  const picks=SCENARIOS.map(sc=>`<button class="pick" data-action="scenario" data-id="${sc.id}" aria-pressed="${c.sel===sc.id}"><b>${esc(sc.label)}</b>${esc(sc.sub)}</button>`).join("");
+  const intro=`<p class="lede">Pick a tenant message and watch it go through the same five steps as the runnable agent: a safety check in plain code, a cheap model for the topic, a stronger model for the draft, an independent validator, then the autonomy level for that topic. Your decision counts toward the Autonomy tab.</p>`;
+  if(!r) return intro+`<div class="picker" role="group" aria-label="Tenant conversations">${picks}</div><div class="card empty"><b>Pick a conversation</b>Five scripted messages from Ilse Brandsma, Vinkenpad 5.</div>`;
+  return intro+`<div class="picker" role="group" aria-label="Tenant conversations">${picks}</div>
+    <div class="chatgrid"><section class="card convo" aria-label="Conversation">${renderConvo(r)}</section>${renderTrace(r)}</div>`;
+}
+function stepLine(r, i, name, runs, detail, cls){
+  const shown=r.step>i;
+  return `<li class="${shown?cls||"":"pending"}"><b>${i+1}. ${name}</b><span class="runs">${runs}</span>${shown?`<span class="detail">${detail}</span>`:""}</li>`;
+}
+function renderConvo(r){
+  const sc=r.sc, urgent=!!sc.safety;
+  let h=`<div class="bubble"><span class="from">Ilse Brandsma · Vinkenpad 5</span>${esc(sc.message)}${sc.attachment?`<br><span class="attach">📷 ${esc(sc.attachment)}</span>`:""}</div><ol class="steps">`;
+  h+=stepLine(r,0,"Safety check","plain code", urgent?`Urgent: matched “${esc(sc.safety.match)}”. Skipping the AI.`:"Nothing urgent.", urgent?"warn":"");
+  if(urgent){
+    h+=`<li class="skip"><b>2 to 4. Classify, draft, validate</b><span class="runs">skipped</span><span class="detail">Urgent messages never wait for a model.</span></li>`;
+    h+=stepLine(r,1,"Autonomy decision","plain code","Alert the landlord now and send the fixed safety reply from lease §9.1.","warn");
+  } else {
+    const w=S.workflows[TOPIC_WF[sc.cls.topic]];
+    h+=stepLine(r,1,"Classify","Haiku", `Topic: ${sc.cls.topic.replace("_"," ")} (${esc(w.name)}). Urgency ${sc.cls.urgency}.${sc.cls.disputes?" Disputes money.":""}`);
+    h+=stepLine(r,2,"Draft","Sonnet", `Grounded in the lease and ledger. Cites ${sc.draft.citations.join(", ")}.${sc.draft.needsLandlord?" Hands part of it back to you.":""}`);
+    h+=stepLine(r,3,"Validate","Haiku, independent", sc.val.passed?"Pass: amounts, dates and sources match the facts; tone is fine.":"Fail: "+esc(sc.val.issues[0]), sc.val.passed?"":"warn");
+    h+=stepLine(r,4,"Autonomy decision","plain code", `${esc(w.name)} is at ${LEVELS[r.decision.level].name.toLowerCase()}. ${esc(r.decision.reason)}`);
+  }
+  h+=`</ol>`;
+  if(r.step<r.total) return h;
+  if(urgent){
+    h+=`<div class="draft-label">Sent to Ilse right away (fixed text, not AI)</div><div class="draft">${esc(sc.reply)}</div>`;
+    h+= r.decided ? `<div class="outcome done"><b>Acknowledged</b>In the real product you'd also get a phone call and a text.</div>`
+      : `<div class="outcome alert"><b>Alert: possible gas leak at Vinkenpad 5</b>You're being called now. No AI was involved in this reply.</div><div class="actions"><button class="btn primary" data-action="chat-ack">Acknowledge</button></div>`;
+    return h;
+  }
+  const editing=S.editing==="chat";
+  h+=`<div class="draft-label">Draft reply</div>${editing?`<textarea id="edit-chat" aria-label="Edit draft reply">${esc(sc.draft.reply)}</textarea>`:`<div class="draft">${esc(r.decided&&r.decided.kind==="edit"?r.decided.text:sc.draft.reply)}</div>`}
+    <div class="cites">${sc.draft.citations.map(x=>`<span class="cite">${esc(x)}</span>`).join("")}</div>`;
+  if(!sc.val.passed) h+=`<div class="flag">Validator: ${esc(sc.val.issues[0])}</div>`;
+  const o=r.decision.outcome;
+  if(r.decided){
+    const d=r.decided;
+    const msg={approve:"Approved and sent. Counted toward the record.", edit:`Your version was sent. Counted as an override (edit distance ${d.dist}).`, reject:"Rejected. Nothing was sent. Counted as an override.", report:"Reported as a mistake. Counted as an error."}[d.kind];
+    return h+`<div class="outcome done"><b>Done</b>${msg}</div>`;
+  }
+  if(o==="sent") return h+`<div class="outcome sent"><b>Sent and reported</b>${esc(r.decision.reason)} It's in the Audit trail, where you can report it as a mistake.</div><div class="actions"><button class="btn quiet danger" data-action="chat-report">Report a mistake</button></div>`;
+  const head=o==="suggest"?"Suggested to you":"Held for your approval";
+  const actions = editing
+    ? `<button class="btn primary" data-action="chat-save-edit">Send edited version</button><button class="btn quiet" data-action="cancel-edit">Cancel</button>`
+    : `<button class="btn primary" data-action="chat-approve">${o==="suggest"?"Accept and send":"Approve and send"}</button><button class="btn" data-action="chat-edit">Edit</button><button class="btn quiet danger" data-action="chat-reject">Reject</button>`;
+  return h+`<div class="outcome held"><b>${head}</b>${esc(r.decision.reason)}</div><div class="actions">${actions}</div>`;
+}
+function renderTrace(r){
+  const shown=r.spans.slice(0, r.step<r.total ? r.step : r.spans.length);
+  const total=r.spans.filter(s=>s.kind!=="human").reduce((a,s)=>a+s.ms,0);
+  const scale=Math.max(total,1);
+  const tok=shown.reduce((a,s)=>a+(s.tok?s.tok[0]+s.tok[1]:0),0);
+  const usdTotal=shown.reduce((a,s)=>a+(s.model?cost(s.model,s.tok):0),0);
+  const rows=shown.map(s=>{
+    const meta = s.model ? `${s.model} · ${s.tok[0].toLocaleString("en")} in, ${s.tok[1]} out · ${usd(cost(s.model,s.tok))}` : (s.kind==="human"?"you · time to decide":"plain code, no model");
+    const left=s.kind==="human"?100:Math.min(100,s.off/scale*100), width=s.kind==="human"?0:Math.max(1.5,s.ms/scale*100);
+    const open=S.chat.open===s.name;
+    return `<li><button class="span-row" data-action="span" data-name="${s.name}" aria-expanded="${open}"><span class="nm child">${open?"▾":"▸"} ${s.name}</span><span class="ms">${s.kind==="human"?(s.ms/1000).toFixed(1)+" s":s.ms+" ms"}</span><span class="meta">${esc(meta)}</span>${s.kind==="human"?"":`<span class="bar"><i class="${s.kind}" style="left:${left}%;width:${width}%"></i></span>`}</button>
+      ${open?`<div class="span-io">input: ${esc(JSON.stringify(s.input,null,1))}\noutput: ${esc(JSON.stringify(s.output,null,1))}</div>`:""}</li>`;
+  }).join("");
+  const done=r.step>=r.total;
+  const sc=r.sc;
+  const scores=[];
+  if(done && sc.val) scores.push(`<span class="chip ${sc.val.passed?"l2":"err"}">validator_pass = ${sc.val.passed?1:0}</span>`);
+  if(r.decided && r.decided.kind!=="ack") scores.push(`<span class="chip l0">landlord_decision = ${r.decided.kind}</span>`);
+  if(r.decided && r.decided.kind==="edit") scores.push(`<span class="chip">edit_distance = ${r.decided.dist}</span>`);
+  return `<aside class="card trace" aria-label="Trace">
+    <h3>Trace <span class="chip">tenant_message</span></h3>
+    <div class="simtag">Simulated trace. The runnable agent in /agent sends real traces to Langfuse.</div>
+    <p class="lf-what">Langfuse is a flight recorder for the AI: every step, what went in (masked), what came out, how long, what it cost, and whether the validator and landlord approved it. We use it to debug a bad reply and to see if quality drops after a change.</p>
+    <div class="totals">${shown.length} spans · ${total.toLocaleString("en")} ms · ${tok.toLocaleString("en")} tokens · ${usd(usdTotal)}</div>
+    <ul class="tree"><li><span class="span-row" style="cursor:default"><span class="nm">tenant_message</span><span class="ms">session L-2024-014</span><span class="meta">input: ${esc(maskPII(sc.message))}</span></span></li>${rows}</ul>
+    ${scores.length?`<div class="scores">${scores.join("")}</div>`:""}
+  </aside>`;
+}
+
+/* ---------- data flow ---------- */
+const FLOW = {
+  tenant:{title:"Tenant message", status:"Demo: scripted. /agent: you type it.", body:"A tenant writes by email, text or a portal. That message is the only thing the tenant sends; the lease and the payment record are looked up, never typed in."},
+  pipeline:{title:"Agent pipeline", status:"Runnable in /agent. Scripted in this demo.", body:"Five steps: a safety check in plain code, the topic on a cheap model, a draft on a stronger model that may only use the lease and ledger, an independent validator, then the autonomy rule for that topic. Money and dates are calculated in code; the model only copies them."},
+  supabase:{title:"Supabase (app data)", status:"Runnable: schema in supabase/migrations, optional in /agent (local JSON otherwise).", body:"The app's Postgres database and the system of record: landlords, homes, tenants, conversations, every draft with its citations and validator result, every approve, edit or reject with its edit distance, each topic's autonomy level, and the audit log. Row level security means a landlord can only ever read their own rows."},
+  langfuse:{title:"Langfuse (traces)", status:"Runnable: /agent sends real traces when keys are set. Simulated in this demo.", body:"A flight recorder for the AI: every step, what went in (masked), what came out, how long, what it cost, and whether the validator and landlord approved it. Emails, phone numbers and IBANs are masked before anything leaves. We use it to debug a bad reply and to spot a quality drop after a change."},
+  databricks:{title:"Databricks (analytics)", status:"Next step, not built.", body:"A nightly copy of drafts, decisions and autonomy state into Delta tables, without message text. Small gold tables answer product questions: share of drafts sent unchanged per topic, the override trend, cost per conversation."},
+  mlflow:{title:"MLflow (evals)", status:"Next step. Script in /analytics, not part of a release yet.", body:"Before a prompt or model change ships, run it on a golden set of tenant messages and compare topic accuracy, citations, validator pass rate and cost with the current version. A change that scores worse doesn't ship."},
+  decisions:{title:"Dashboards and autonomy decisions", status:"Autonomy view: in this demo. Team dashboards: next step.", body:"What all the data is for. The landlord sees each topic's track record and decides on promotions. The team sees which topics get edited most and which prompt to fix next."}
+};
+function node(id, desc, next){
+  const f=FLOW[id];
+  return `<button class="node ${next?"next":""}" data-action="flow" data-id="${id}" aria-pressed="${S.flowSel===id}"><b>${esc(f.title)}</b>${esc(desc)}${next?`<br><span class="chip l1">Next step</span>`:""}</button>`;
+}
+function renderFlow(){
+  const f=FLOW[S.flowSel];
+  return `<p class="lede">Where each piece of data goes. Click a box. Dashed boxes are the next step, not built yet.</p>
+  <div class="card flow" role="group" aria-label="Data flow diagram">
+    <div class="row one">${node("tenant","Email, text or portal")}</div><div class="arrow" aria-hidden="true">↓</div>
+    <div class="row one">${node("pipeline","Safety, classify, draft, validate, autonomy")}</div><div class="arrow" aria-hidden="true">↓ ↓</div>
+    <div class="row">${node("supabase","App data, the system of record")}${node("langfuse","Masked traces of every step")}</div><div class="arrow" aria-hidden="true">↓ ↓</div>
+    <div class="row">${node("databricks","Delta tables for product analytics",true)}${node("mlflow","Golden set evals and experiments",true)}</div><div class="arrow" aria-hidden="true">↓</div>
+    <div class="row one">${node("decisions","Who acts on it, and how")}</div>
+  </div>
+  <div class="card flow-detail" aria-live="polite"><h3>${esc(f.title)}</h3><p>${esc(f.body)}</p><p class="status">${esc(f.status)}</p></div>`;
 }
 
 /* ---------- views ---------- */
@@ -404,7 +697,7 @@ function render(){
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===S.tab));
   document.getElementById("inbox-count").textContent=S.inbox.length;
   document.getElementById("ready-dot").hidden = !Object.values(S.workflows).some(isReady);
-  $view.innerHTML = S.tab==="inbox"?renderInbox():S.tab==="autonomy"?renderAutonomy():renderAudit();
+  $view.innerHTML = ({inbox:renderInbox, chat:renderChat, autonomy:renderAutonomy, audit:renderAudit, flow:renderFlow}[S.tab])();
 }
 
 /* ---------- actions ---------- */
@@ -433,7 +726,16 @@ document.addEventListener("click", e=>{
   if(tab){S.tab=tab.dataset.tab; S.editing=null; render(); return;}
   const b=e.target.closest("[data-action]"); if(!b) return;
   const a=b.dataset.action;
-  if(a==="reset"){S=seed(); render(); toast("Demo reset."); return;}
+  if(a==="reset"){runToken++; S=seed(); render(); toast("Demo reset."); return;}
+  if(a==="scenario"){S.editing=null; startRun(b.dataset.id); return;}
+  if(a==="span"){S.chat.open = S.chat.open===b.dataset.name ? null : b.dataset.name;}
+  if(a==="chat-approve") return chatDecide("approve");
+  if(a==="chat-reject") return chatDecide("reject");
+  if(a==="chat-ack") return chatDecide("ack");
+  if(a==="chat-edit"){S.editing="chat";}
+  if(a==="chat-save-edit"){const v=document.getElementById("edit-chat").value.trim(); S.editing=null; return chatDecide("edit", v);}
+  if(a==="chat-report"){const r=S.chat.run; if(r&&r.auditId&&!r.decided){r.decided={kind:"report"}; r.spans.push({name:"landlord_decision", kind:"human", ms:Date.now()-r.t0, off:r.spans.reduce((a,s)=>a+s.ms,0), input:{outcome:"sent"}, output:{decision:"reported_mistake"}}); reportMistake(r.auditId);} render(); return;}
+  if(a==="flow"){S.flowSel=b.dataset.id;}
   if(a==="approve") decide(b.dataset.id,"a");
   if(a==="reject") decide(b.dataset.id,"o");
   if(a==="edit"){S.editing=b.dataset.id;}
@@ -451,8 +753,13 @@ document.addEventListener("click", e=>{
     log(w.id,"you",`Lowered ${w.name} to ${LEVELS[w.level].name.toLowerCase()}.`,"Your call, no reason needed");
     toast(`${w.name} lowered to ${LEVELS[w.level].name.toLowerCase()}.`);
   }
-  if(a==="report"){
-    const entry=S.audit.find(x=>x.id===b.dataset.id); if(!entry) return;
+  if(a==="report") reportMistake(b.dataset.id);
+  if(a==="filter"){S.auditFilter=b.dataset.f;}
+  render();
+});
+
+function reportMistake(id){
+    const entry=S.audit.find(x=>x.id===id); if(!entry||entry.flagged) return;
     entry.flagged=true;
     const w=S.workflows[entry.wf];
     w.errors++; w.history.push("e"); if(w.history.length>20) w.history.shift();
@@ -460,12 +767,9 @@ document.addEventListener("click", e=>{
     if(w.level>0) w.level--;
     w.demotedNote=`Lowered automatically from ${LEVELS[from].name.toLowerCase()} after you reported a mistake. It can't be proposed for promotion again until the error is older than 30 days.`;
     log(w.id,"you",`Reported a mistake: ${entry.text}`,"Counted as an error");
-    log(w.id,"system",`Lowered ${w.name} to ${LEVELS[w.level].name.toLowerCase()} after a reported mistake.`,"Automatic · new reminders now wait for your approval");
+    log(w.id,"system",`Lowered ${w.name} to ${LEVELS[w.level].name.toLowerCase()} after a reported mistake.`,`Automatic · now at ${LEVELS[w.level].name.toLowerCase()}`);
     toast(`${w.name} dropped to ${LEVELS[w.level].name.toLowerCase()}.`);
-  }
-  if(a==="filter"){S.auditFilter=b.dataset.f;}
-  render();
-});
+}
 
 render();
 })();
