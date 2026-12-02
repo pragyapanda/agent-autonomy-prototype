@@ -121,10 +121,12 @@ You need Python 3.11 or newer and an Anthropic API key. Langfuse and Supabase ar
    ```bash
    python -m agent.run --status            # level and record per topic
    python -m agent.run --promote repair    # only works once every bar is cleared
+   python -m agent.run --metrics           # drafts sent unchanged, quality, spend, safety
    python -m pytest                        # no API calls; models are faked
    ```
+6. **Watch the budget.** Each landlord has a monthly AI budget ($10 by default, set `LINTEL_MONTHLY_BUDGET_USD` to change it). Set it to `0` and run a message to see what happens when it's spent.
 
-To store data in Supabase instead of a JSON file, run `supabase/migrations/001_init.sql` and `supabase/seed.sql` in your project's SQL editor and add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`. To try the eval, `pip install -r analytics/requirements.txt` and run `python -m analytics.mlflow_eval` (or `--mock` to check the wiring without API calls).
+To store data in Supabase instead of a JSON file, run `supabase/migrations/001_init.sql`, `002_run_costs.sql` and `supabase/seed.sql` in your project's SQL editor and add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`. To try the eval, `pip install -r analytics/requirements.txt` and run `python -m analytics.mlflow_eval` (or `--mock` to check the wiring without API calls). Add `--gate` to fail when a score drops below `analytics/baseline.json`; CI runs this on every pull request when an API key secret is set.
 
 If the drafting model declines a request, the API reruns it on a fallback model (the server side fallback option in `agent/llm.py`). Remove the `fallbacks` argument there if you don't want that.
 
@@ -166,6 +168,14 @@ Letting the model work out how much is owed or when a fee starts was rejected. M
 
 One model for everything was rejected. Classifying and checking are high volume and a mistake there is caught later, so they run on `claude-haiku-5-5`. The reply a tenant reads runs on `claude-sonnet-5-5`, where quality is worth paying for. A full message costs well under a cent, and the trace shows the cost per step so this can be revisited with real numbers.
 
+### 10. A budget that degrades, not one that cuts off
+
+A hard monthly cap that switches the agent off was rejected. The landlord who uses it most would lose it at the end of the month, right when they rely on it. Instead, past 75% of the budget the draft runs on the cheaper model, and at 100% there's no AI draft and the landlord writes the reply. The safety check, sorting and validator keep running at every level, so urgent messages are never missed. Each run's spend is recorded in the app's own database, not read back from the tracing tool.
+
+### 11. A release gate, not a review meeting
+
+Prompt and model changes are checked against a golden set of tenant messages before they merge. The floors live in `analytics/baseline.json`: every urgent message caught, no false alarms, and topic, citation and outcome scores above a set bar. A floor only goes up when the agent gets better, never down to let a change through.
+
 ## What's simulated and what's real
 
 | Part | In the demo (index.html) | In the repo |
@@ -176,6 +186,9 @@ One model for everything was rejected. Classifying and checking are high volume 
 | Trace panel | Simulated: invented latencies and token counts, real masking rules. | Real Langfuse traces when keys are set. |
 | Autonomy ladder | Works in the page, in memory, resets on reload. | Same rules in `agent/autonomy.py`, saved to JSON or Supabase. |
 | Supabase | Not used. | Schema, row level security and repository layer; tested with a fake client, not against a live project. |
+| Budget | Not shown. | Real in `agent/budget.py`: degrades to the cheaper model at 75%, no draft at 100%, spend saved per run. |
+| Metrics | Track record on each card. | `python -m agent.run --metrics` reads drafts, decisions and runs from storage. |
+| Release gate | Not shown. | `analytics/baseline.json` and a GitHub Actions job that fails a pull request below the floors. |
 | Databricks, MLflow | Shown as next step boxes. | Next step. A plan document and an eval script that runs locally. |
 | Tenants, homes, landlord, payments | Invented. | Invented. |
 
@@ -187,7 +200,7 @@ Onboarding and connecting bank accounts or inboxes. Multiple landlords or co own
 
 ## Success metrics
 
-North star: share of landlord actions per month that agents complete without the landlord rewriting them, across all workflows.
+North star: share of drafts the landlord sends unchanged, across all workflows. An edit counts against the agent: counting any approval as success would hide the exact work Lintel is meant to remove. `python -m agent.run --metrics` prints it per topic, alongside the validator hold rate, spend against the budget and errors that reached a tenant.
 
 Supporting:
 - Median days for a new workflow to reach act with approval.

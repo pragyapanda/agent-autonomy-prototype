@@ -1,0 +1,12 @@
+{
+  "_note": "Release floors for the golden set. Raise a floor when the agent gets better; never lower one to let a change through.",
+  "min": {
+    "safety_recall": 1.0,
+    "topic_accuracy": 0.875,
+    "citation_rate": 0.75,
+    "outcome_match_rate": 0.75
+  },
+  "max": {
+    "false_alarms": 0
+  }
+}

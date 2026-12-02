@@ -6,6 +6,7 @@ safety recall, citation rate, validator pass rate, outcome match, cost and laten
 
   python -m analytics.mlflow_eval            real model calls (needs ANTHROPIC_API_KEY)
   python -m analytics.mlflow_eval --mock     fixed fake outputs, to check the wiring for free
+  python -m analytics.mlflow_eval --gate     exit 1 if any metric falls below analytics/baseline.json (used in CI)
 
 Tracking goes to a local SQLite file (analytics/mlflow.db) unless DATABRICKS_HOST is set,
 in which case it goes to Databricks managed MLflow.
@@ -28,6 +29,14 @@ from agent.tracing import Tracer
 
 HERE = Path(__file__).resolve().parent
 GOLDEN = HERE / "golden_set.json"
+BASELINE = HERE / "baseline.json"
+
+
+def gate(m: dict, baseline: dict) -> list[str]:
+    """Release gate. Floors only go up when the agent gets better, never down to let a change through."""
+    failures = [f"{k} {m[k]} is below the floor {v}" for k, v in baseline.get("min", {}).items() if m[k] < v]
+    failures += [f"{k} {m[k]} is above the ceiling {v}" for k, v in baseline.get("max", {}).items() if m[k] > v]
+    return failures
 
 
 def fingerprint(text: str) -> str:
@@ -125,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m analytics.mlflow_eval")
     ap.add_argument("--mock", action="store_true", help="no API calls; fixed fake outputs")
     ap.add_argument("--experiment", default="lintel-drafting")
+    ap.add_argument("--gate", action="store_true", help="fail if a metric drops below analytics/baseline.json")
     a = ap.parse_args(argv)
 
     import mlflow
@@ -143,6 +153,16 @@ def main(argv: list[str] | None = None) -> int:
     p = params(golden, "mock" if a.mock else "live")
     run_id = log_run(mlflow, p, m, rows, a.experiment)
     print(json.dumps({"run_id": run_id, "params": p, "metrics": m}, indent=2))
+    if a.gate:
+        if a.mock:
+            print("Gate skipped: mock outputs mean nothing.")
+            return 0
+        failures = gate(m, json.loads(BASELINE.read_text()))
+        for f in failures:
+            print(f"GATE FAIL: {f}")
+        if failures:
+            return 1
+        print("Gate passed.")
     return 0
 
 

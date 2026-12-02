@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: Tests (no API calls)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -r analytics/requirements.txt
+      - run: python -m pytest
+
+  eval-gate:
+    # A prompt or model change that drops a golden set score below analytics/baseline.json doesn't merge.
+    # Runs real model calls, so only where the API key secret exists (not on forks).
+    name: Release gate (golden set)
+    runs-on: ubuntu-latest
+    needs: tests
+    if: github.event_name == 'pull_request'
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip without a key
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::No ANTHROPIC_API_KEY secret, release gate skipped."
+      - uses: actions/setup-python@v5
+        if: env.ANTHROPIC_API_KEY != ''
+        with:
+          python-version: "3.12"
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: pip install -r requirements.txt -r analytics/requirements.txt
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: python -m analytics.mlflow_eval --gate

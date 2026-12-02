@@ -145,6 +145,24 @@ class Repository:
                                               "edit_distance": distance, "decided_at": _now()})
         self.db.update("drafts", draft_id, {"status": "rejected" if decision == "reject" else "sent"})
 
+    # every run, with its cost: the record budgets and metrics are read from ---
+    def save_agent_run(self, result: dict, trace_id: str | None) -> None:
+        self.db.insert("run_costs", {
+            "id": _id(), "landlord_id": self.landlord_id, "created_at": _now(),
+            "topic": (result.get("classification") or {}).get("topic"),
+            "outcome": result["decision"]["outcome"], "cost_usd": result.get("cost_usd", 0.0),
+            "budget_level": (result.get("budget") or {}).get("level", "normal"),
+            "draft_model": (result.get("budget") or {}).get("draft_model"), "trace_id": trace_id})
+
+    def month_spend(self, month: str | None = None) -> float:
+        """Spend so far in a calendar month (YYYY-MM, UTC). Defaults to the current month."""
+        month = month or _now()[:7]
+        rows = self.db.select("run_costs", landlord_id=self.landlord_id)
+        return round(sum(float(r["cost_usd"] or 0) for r in rows if str(r["created_at"])[:7] == month), 6)
+
+    def rows(self, table: str) -> list[dict]:
+        return self.db.select(table, landlord_id=self.landlord_id)
+
     def audit(self, actor: str, event: str, topic: str | None = None, detail: dict | None = None) -> None:
         self.db.insert("audit_log", {"id": _id(), "landlord_id": self.landlord_id, "at": _now(), "actor": actor,
                                      "topic": topic, "event": event, "detail": detail or {}})

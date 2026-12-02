@@ -48,3 +48,23 @@ def test_safety_message_alerts_without_prompt(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "LANDLORD ALERTED" in out and "0800 9009" in out
     assert json.loads(state.read_text())["audit_log"][0]["event"] == "safety_alert"
+
+
+def test_spent_budget_skips_the_draft(monkeypatch, tmp_path, capsys):
+    state = setup(monkeypatch, tmp_path, [])
+    monkeypatch.setenv("LINTEL_MONTHLY_BUDGET_USD", "0")
+    assert run.main(["The kitchen tap leaks"]) == 0
+    out = capsys.readouterr().out
+    assert "exhausted" in out and "budget spent" in out
+    data = json.loads(state.read_text())
+    assert data["run_costs"][0]["budget_level"] == "exhausted" and "drafts" not in data
+    assert data["audit_log"][-1]["event"] == "budget_spent"
+
+
+def test_metrics_command(monkeypatch, tmp_path, capsys):
+    setup(monkeypatch, tmp_path, ["a"])
+    run.main(["The kitchen tap leaks"])
+    capsys.readouterr()
+    assert run.main(["--metrics"]) == 0
+    out = capsys.readouterr().out
+    assert "drafts sent unchanged: 100% of 1 decided" in out and "Economics" in out

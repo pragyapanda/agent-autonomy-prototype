@@ -4,6 +4,7 @@ Other commands:
   python -m agent.run --status            show each topic's level and track record
   python -m agent.run --promote repair    promote a topic that has cleared every bar
   python -m agent.run --report-mistake late_rent
+  python -m agent.run --metrics           the numbers a PM watches: drafts sent unchanged, quality, spend, safety
   python -m agent.run --reset             back to the starting track records (local JSON only)
 """
 
@@ -14,7 +15,7 @@ import os
 import sys
 from datetime import date
 
-from . import autonomy, facts
+from . import autonomy, budget, facts, metrics
 from .config import STATE_FILE
 from .store import Repository
 from .tracing import Tracer
@@ -88,20 +89,27 @@ def handle_message(message: str, today: date) -> int:
     repo = Repository.from_env(STATE_FILE)
     states = repo.load_autonomy()
     tracer = Tracer.from_env()
+    spent, limit = repo.month_spend(), budget.monthly_limit()
+    level = budget.level(spent, limit)
     print(f"Tracing: {'Langfuse' if tracer.enabled else 'off (no LANGFUSE keys set), running without it'}")
     print(f"Storage: {repo.db.name}")
+    print(f"Budget:  ${spent:.4f} of ${limit:.2f} this month, {level}")
     print(LINE)
 
     with tracer.trace("tenant_message", input={"message": message}, session_id=lease["lease_id"],
                       tags=["cli"], metadata={"as_of": today.isoformat()}) as root:
-        result = process(message, llm=LLM(), tracer=tracer, states=states, lease=lease, ledger=ledger, today=today)
+        result = process(message, llm=LLM(), tracer=tracer, states=states, lease=lease, ledger=ledger, today=today,
+                         budget_level=level)
         print_result(result)
         root.update(output={"decision": result["decision"], "reply": result.get("tenant_reply") or result.get("draft", {}).get("reply")})
         if "validation" in result:
             root.score_trace(name="validator_pass", value=1 if result["validation"]["passed"] else 0, data_type="BOOLEAN")
         ids = repo.save_run(tenant_message=message, result=result, trace_id=tracer.trace_id)
+        repo.save_agent_run(result, tracer.trace_id)
         if result["decision"]["outcome"] == "alert":
             repo.audit("system", "safety_alert", None, {"categories": result["safety"]["categories"]})
+        elif "draft" not in result:
+            repo.audit("system", "budget_spent", result["classification"]["topic"], {"spent_usd": spent, "limit_usd": limit})
         else:
             repo.audit("agent", f"draft_{result['decision']['outcome']}", result["classification"]["topic"])
             landlord_step(result, tracer, root, repo, ids, states)
@@ -120,8 +128,16 @@ def print_result(r: dict) -> None:
         print("!! LANDLORD ALERTED NOW (in production: call and SMS)")
         print(f"Reply sent to tenant (fixed text, not AI):\n{r['tenant_reply']}")
         return
-    c, d, v, dec = r["classification"], r["draft"], r["validation"], r["decision"]
+    c, dec = r["classification"], r["decision"]
     print(f"2 classify          {c['topic']}, urgency {c['urgency']}, disputes money: {c['disputes_money']}")
+    if "draft" not in r:
+        print(f"5 autonomy_decision HELD. {dec['reason']}")
+        print(f"  model cost        ${r['cost_usd']:.4f}")
+        print(LINE)
+        return
+    d, v = r["draft"], r["validation"]
+    if r["budget"]["level"] == budget.DEGRADE:
+        print(f"  budget            past {budget.DEGRADE_AT:.0%}: drafted on the cheaper model ({r['budget']['draft_model']})")
     print(f"3 draft             cites {', '.join(d['citations']) or 'nothing'}; hands over to landlord: {d['needs_landlord']}")
     flags = v["code_issues"] + v["model_issues"]
     print(f"4 validate          {'PASS' if v['passed'] else 'FAIL'}" + (f": {'; '.join(flags)}" if flags else ""))
@@ -142,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--promote", metavar="TOPIC")
     p.add_argument("--report-mistake", metavar="TOPIC")
     p.add_argument("--reset", action="store_true")
+    p.add_argument("--metrics", action="store_true")
     a = p.parse_args(argv)
 
     if a.reset:
@@ -150,6 +167,12 @@ def main(argv: list[str] | None = None) -> int:
         print("Local state reset to the starting track records.")
         return 0
     repo = Repository.from_env(STATE_FILE)
+    if a.metrics:
+        m = metrics.compute(drafts=repo.rows("drafts"), decisions=repo.rows("landlord_decisions"),
+                            runs=repo.rows("run_costs"), audit=repo.rows("audit_log"),
+                            states=repo.load_autonomy(), spent_usd=repo.month_spend(), limit_usd=budget.monthly_limit())
+        print(metrics.render(m))
+        return 0
     if a.status or a.promote or a.report_mistake:
         states = repo.load_autonomy()
         topic = a.promote or a.report_mistake
