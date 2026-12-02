@@ -114,3 +114,18 @@ def test_log_run_local_and_databricks(monkeypatch):
     monkeypatch.setenv("DATABRICKS_HOST", "https://example.cloud.databricks.com")
     mlflow_eval.log_run(fake, {}, {}, [], "exp")
     assert fake.log["uri"] == "databricks"
+
+
+def test_gate_fails_below_floor_and_above_ceiling():
+    baseline = {"min": {"topic_accuracy": 0.85, "safety_recall": 1.0}, "max": {"false_alarms": 0}}
+    good = {"topic_accuracy": 0.9, "safety_recall": 1.0, "false_alarms": 0}
+    assert mlflow_eval.gate(good, baseline) == []
+    bad = {"topic_accuracy": 0.8, "safety_recall": 1.0, "false_alarms": 1}
+    assert len(mlflow_eval.gate(bad, baseline)) == 2
+
+
+def test_baseline_file_names_real_metrics():
+    from pathlib import Path
+    names = set(mlflow_eval.metrics([]).keys())
+    b = json.loads((Path(mlflow_eval.__file__).parent / "baseline.json").read_text())
+    assert set(b["min"]) | set(b["max"]) <= names

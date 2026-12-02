@@ -25,9 +25,9 @@ FACTS
 {facts}"""
 
 
-def draft(llm, masked_message: str, topic: str, sheet, landlord_name: str):
+def draft(llm, masked_message: str, topic: str, sheet, landlord_name: str, model: str = DRAFT_MODEL):
     system = SYSTEM.format(landlord=landlord_name, first=landlord_name.split()[0], facts=sheet.as_text())
-    res = llm.parse(model=DRAFT_MODEL, system=system,
+    res = llm.parse(model=model, system=system,
                     user=f"Topic: {topic}\nTenant message:\n{masked_message}",
                     schema=Draft, effort="medium", max_tokens=4000)
     return res.parsed, res
